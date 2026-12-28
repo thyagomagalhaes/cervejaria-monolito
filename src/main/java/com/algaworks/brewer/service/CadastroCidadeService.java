@@ -2,7 +2,6 @@ package com.algaworks.brewer.service;
 
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,8 +12,11 @@ import com.algaworks.brewer.service.exception.NomeCidadeJaCadastradaException;
 @Service
 public class CadastroCidadeService {
 
-	@Autowired
-	private Cidades cidades;
+	private final Cidades cidades;
+
+	CadastroCidadeService(Cidades cidades) {
+		this.cidades = cidades;
+	}
 	
 	@Transactional
 	public void salvar(Cidade cidade) {

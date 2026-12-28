@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -20,8 +19,11 @@ import com.algaworks.brewer.repository.Usuarios;
 @Service
 public class AppUserDetailsService implements UserDetailsService {
 
-	@Autowired
-	private Usuarios usuarios;
+	private final Usuarios usuarios;
+
+	AppUserDetailsService(Usuarios usuarios) {
+		this.usuarios = usuarios;
+	}
 	
 	@Override
 	public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {

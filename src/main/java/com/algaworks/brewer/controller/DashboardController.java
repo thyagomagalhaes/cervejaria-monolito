@@ -1,6 +1,5 @@
 package com.algaworks.brewer.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.servlet.ModelAndView;
@@ -12,14 +11,17 @@ import com.algaworks.brewer.repository.Vendas;
 @Controller
 public class DashboardController {
 
-	@Autowired
-	private Vendas vendas;
+	private final Vendas vendas;
 	
-	@Autowired
-	private Cervejas cervejas;
+	private final Cervejas cervejas;
 	
-	@Autowired
-	private Clientes clientes;
+	private final Clientes clientes;
+
+	DashboardController(Vendas vendas, Cervejas cervejas, Clientes clientes) {
+		this.vendas = vendas;
+		this.cervejas = cervejas;
+		this.clientes = clientes;
+	}
 	
 	@GetMapping("/")
 	public ModelAndView dashboard() {

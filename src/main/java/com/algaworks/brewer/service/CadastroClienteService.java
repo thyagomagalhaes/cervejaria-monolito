@@ -2,7 +2,6 @@ package com.algaworks.brewer.service;
 
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,8 +12,11 @@ import com.algaworks.brewer.service.exception.CpfCnpjClienteJaCadastradoExceptio
 @Service
 public class CadastroClienteService {
 
-	@Autowired
-	private Clientes clientes;
+	private final Clientes clientes;
+
+	CadastroClienteService(Clientes clientes) {
+		this.clientes = clientes;
+	}
 	
 	@Transactional
 	public void salvar(Cliente cliente) {

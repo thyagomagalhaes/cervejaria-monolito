@@ -3,7 +3,6 @@ package com.algaworks.brewer.service;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -17,11 +16,14 @@ import com.algaworks.brewer.service.event.venda.VendaEvent;
 @Service
 public class CadastroVendaService {
 
-	@Autowired
-	private Vendas vendas;
+	private final Vendas vendas;
 	
-	@Autowired
-	private ApplicationEventPublisher publisher;
+	private final ApplicationEventPublisher publisher;
+
+	CadastroVendaService(Vendas vendas, ApplicationEventPublisher publisher) {
+		this.vendas = vendas;
+		this.publisher = publisher;
+	}
 	
 	@Transactional
 	public Venda salvar(Venda venda) {
@@ -32,7 +34,7 @@ public class CadastroVendaService {
 		if (venda.isNova()) {
 			venda.setDataCriacao(LocalDateTime.now());
 		} else {
-			Venda vendaExistente = vendas.getOne(venda.getCodigo());
+			Venda vendaExistente = vendas.getReferenceById(venda.getCodigo());
 			venda.setDataCriacao(vendaExistente.getDataCriacao());
 		}
 		
@@ -55,7 +57,7 @@ public class CadastroVendaService {
 	@PreAuthorize("#venda.usuario == principal.usuario or hasRole('CANCELAR_VENDA')")
 	@Transactional
 	public void cancelar(Venda venda) {
-		Venda vendaExistente = vendas.getOne(venda.getCodigo());
+		Venda vendaExistente = vendas.getReferenceById(venda.getCodigo());
 		
 		vendaExistente.setStatus(StatusVenda.CANCELADA);
 		vendas.save(vendaExistente);

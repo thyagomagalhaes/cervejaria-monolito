@@ -1,6 +1,5 @@
 package com.algaworks.brewer.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,8 +17,11 @@ import com.algaworks.brewer.storage.FotoStorageRunnable;
 @RequestMapping("/fotos")
 public class FotosController {
 
-	@Autowired
-	private FotoStorage fotoStorage;
+	private final FotoStorage fotoStorage;
+
+	FotosController(FotoStorage fotoStorage) {
+		this.fotoStorage = fotoStorage;
+	}
 	
 	@PostMapping
 	public DeferredResult<FotoDTO> upload(@RequestParam("files[]") MultipartFile[] files) {

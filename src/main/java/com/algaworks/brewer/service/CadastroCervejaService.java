@@ -1,8 +1,5 @@
 package com.algaworks.brewer.service;
 
-import javax.persistence.PersistenceException;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,14 +8,19 @@ import com.algaworks.brewer.repository.Cervejas;
 import com.algaworks.brewer.service.exception.ImpossivelExcluirEntidadeException;
 import com.algaworks.brewer.storage.FotoStorage;
 
+import jakarta.persistence.PersistenceException;
+
 @Service
 public class CadastroCervejaService {
 
-	@Autowired
-	private Cervejas cervejas;
+	private final Cervejas cervejas;
 	
-	@Autowired
-	private FotoStorage fotoStorage;
+	private final FotoStorage fotoStorage;
+
+	CadastroCervejaService(Cervejas cervejas, FotoStorage fotoStorage) {
+		this.cervejas = cervejas;
+		this.fotoStorage = fotoStorage;
+	}
 	
 	@Transactional
 	public void salvar(Cerveja cerveja) {
