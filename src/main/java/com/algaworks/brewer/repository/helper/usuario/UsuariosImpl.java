@@ -4,20 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
-
-import org.hibernate.Criteria;
 import org.hibernate.Hibernate;
-import org.hibernate.Session;
-import org.hibernate.criterion.Criterion;
-import org.hibernate.criterion.DetachedCriteria;
-import org.hibernate.criterion.MatchMode;
-import org.hibernate.criterion.Projections;
-import org.hibernate.criterion.Restrictions;
-import org.hibernate.criterion.Subqueries;
-import org.hibernate.sql.JoinType;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -30,14 +17,26 @@ import com.algaworks.brewer.model.UsuarioGrupo;
 import com.algaworks.brewer.repository.filter.UsuarioFilter;
 import com.algaworks.brewer.repository.paginacao.PaginacaoUtil;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
+
 public class UsuariosImpl implements UsuariosQueries {
 
 	@PersistenceContext
 	private EntityManager manager;
 
-	@Autowired
-	private PaginacaoUtil paginacaoUtil;
-	
+	private final PaginacaoUtil paginacaoUtil;
+
+	UsuariosImpl(PaginacaoUtil paginacaoUtil) {
+		this.paginacaoUtil = paginacaoUtil;
+	}
+
 	@Override
 	public Optional<Usuario> porEmailEAtivo(String email) {
 		return manager
@@ -53,61 +52,79 @@ public class UsuariosImpl implements UsuariosQueries {
 				.getResultList();
 	}
 
-	@SuppressWarnings("unchecked")
 	@Transactional(readOnly = true)
 	@Override
 	public Page<Usuario> filtrar(UsuarioFilter filtro, Pageable pageable) {
-		Criteria criteria = manager.unwrap(Session.class).createCriteria(Usuario.class);
-		
-		paginacaoUtil.preparar(criteria, pageable);
-		adicionarFiltro(filtro, criteria);
-		
-		List<Usuario> filtrados = criteria.list();
+		CriteriaBuilder builder = manager.getCriteriaBuilder();
+		CriteriaQuery<Usuario> criteria = builder.createQuery(Usuario.class);
+		Root<Usuario> root = criteria.from(Usuario.class);
+
+		Predicate[] predicates = criarRestricoes(filtro, builder, criteria, root);
+		criteria.where(predicates);
+
+		paginacaoUtil.prepararOrdenacao(criteria, builder, root, pageable);
+
+		TypedQuery<Usuario> query = manager.createQuery(criteria);
+		paginacaoUtil.prepararPaginacao(query, pageable);
+
+		List<Usuario> filtrados = query.getResultList();
 		filtrados.forEach(u -> Hibernate.initialize(u.getGrupos()));
 		return new PageImpl<>(filtrados, pageable, total(filtro));
 	}
-	
+
 	@Transactional(readOnly = true)
 	@Override
 	public Usuario buscarComGrupos(Long codigo) {
-		Criteria criteria = manager.unwrap(Session.class).createCriteria(Usuario.class);
-		criteria.createAlias("grupos", "g", JoinType.LEFT_OUTER_JOIN);
-		criteria.add(Restrictions.eq("codigo", codigo));
-		criteria.setResultTransformer(Criteria.DISTINCT_ROOT_ENTITY);
-		return (Usuario) criteria.uniqueResult();
-	}
-	
-	private Long total(UsuarioFilter filtro) {
-		Criteria criteria = manager.unwrap(Session.class).createCriteria(Usuario.class);
-		adicionarFiltro(filtro, criteria);
-		criteria.setProjection(Projections.rowCount());
-		return (Long) criteria.uniqueResult();
+		String jpql = "select distinct u from Usuario u left join fetch u.grupos where u.codigo = :codigo";
+		return manager.createQuery(jpql, Usuario.class)
+				.setParameter("codigo", codigo)
+				.getSingleResult();
 	}
 
-	private void adicionarFiltro(UsuarioFilter filtro, Criteria criteria) {
+	private Long total(UsuarioFilter filtro) {
+		CriteriaBuilder builder = manager.getCriteriaBuilder();
+		CriteriaQuery<Long> criteria = builder.createQuery(Long.class);
+		Root<Usuario> root = criteria.from(Usuario.class);
+
+		Predicate[] predicates = criarRestricoes(filtro, builder, criteria, root);
+		criteria.where(predicates);
+		criteria.select(builder.count(root));
+
+		return manager.createQuery(criteria).getSingleResult();
+	}
+
+	private Predicate[] criarRestricoes(UsuarioFilter filtro, CriteriaBuilder builder, CriteriaQuery<?> criteria, Root<Usuario> root) {
+		List<Predicate> predicates = new ArrayList<>();
+
 		if (filtro != null) {
-			if (!StringUtils.isEmpty(filtro.getNome())) {
-				criteria.add(Restrictions.ilike("nome", filtro.getNome(), MatchMode.ANYWHERE));
+			if (StringUtils.hasText(filtro.getNome())) {
+				predicates.add(builder.like(
+						builder.lower(root.get("nome")),
+						"%" + filtro.getNome().toLowerCase() + "%"));
 			}
-			
-			if (!StringUtils.isEmpty(filtro.getEmail())) {
-				criteria.add(Restrictions.ilike("email", filtro.getEmail(), MatchMode.START));
+
+			if (StringUtils.hasText(filtro.getEmail())) {
+				predicates.add(builder.like(
+						builder.lower(root.get("email")),
+						filtro.getEmail().toLowerCase() + "%"));
 			}
-			
+
 			if (filtro.getGrupos() != null && !filtro.getGrupos().isEmpty()) {
-				List<Criterion> subqueries = new ArrayList<>();
+				List<Predicate> subqueries = new ArrayList<>();
 				for (Long codigoGrupo : filtro.getGrupos().stream().mapToLong(Grupo::getCodigo).toArray()) {
-					DetachedCriteria dc = DetachedCriteria.forClass(UsuarioGrupo.class);
-					dc.add(Restrictions.eq("id.grupo.codigo", codigoGrupo));
-					dc.setProjection(Projections.property("id.usuario"));
-					
-					subqueries.add(Subqueries.propertyIn("codigo", dc));
+					Subquery<Long> subquery = criteria.subquery(Long.class);
+					Root<UsuarioGrupo> subRoot = subquery.from(UsuarioGrupo.class);
+					subquery.select(subRoot.get("id").get("usuario").get("codigo"));
+					subquery.where(builder.equal(subRoot.get("id").get("grupo").get("codigo"), codigoGrupo));
+
+					subqueries.add(root.get("codigo").in(subquery));
 				}
-				
-				Criterion[] criterions = new Criterion[subqueries.size()];
-				criteria.add(Restrictions.and(subqueries.toArray(criterions)));
+
+				predicates.add(builder.and(subqueries.toArray(new Predicate[0])));
 			}
 		}
+
+		return predicates.toArray(new Predicate[0]);
 	}
 
 }
