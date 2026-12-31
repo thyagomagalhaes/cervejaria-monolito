@@ -14,7 +14,7 @@ public class PageWrapper<T> {
 	private Page<T> page;
 	private UriComponentsBuilder uriBuilder;
 
-	public PageWrapper(Page<T> page, HttpServletRequest httpServletRequest) {
+	public PageWrapper(Page<T> page, jakarta.servlet.http.HttpServletRequest httpServletRequest) {
 		this.page = page;
 		String httpUrl = httpServletRequest.getRequestURL().append(
 				httpServletRequest.getQueryString() != null ? "?" + httpServletRequest.getQueryString() : "")

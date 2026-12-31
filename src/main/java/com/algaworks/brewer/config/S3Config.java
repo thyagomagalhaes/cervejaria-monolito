@@ -1,36 +1,44 @@
 package com.algaworks.brewer.config;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.core.env.Environment;
 
-import com.amazonaws.ClientConfiguration;
-import com.amazonaws.auth.AWSCredentials;
-import com.amazonaws.auth.BasicAWSCredentials;
-import com.amazonaws.regions.Region;
-import com.amazonaws.regions.Regions;
-import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.AmazonS3Client;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
 
 @Profile("prod")
 @Configuration
-@PropertySource(value = { "file://${HOME}/.brewer-s3.properties" }, ignoreResourceNotFound = true)
+@PropertySource(value = { "file:${user.home}/.brewer-s3.properties" }, ignoreResourceNotFound = true)
 public class S3Config {
-	
-	@Autowired
-	private Environment env;
+
+	private final Environment env;
+
+	S3Config(Environment env) {
+		this.env = env;
+	}
 
 	@Bean
-	public AmazonS3 amazonS3() {
-		AWSCredentials credenciais = new BasicAWSCredentials(
-				env.getProperty("AWS_ACCESS_KEY_ID"), env.getProperty("AWS_SECRET_ACCESS_KEY"));
-		AmazonS3 amazonS3 = new AmazonS3Client(credenciais, new ClientConfiguration());
-		Region regiao = Region.getRegion(Regions.US_WEST_2);
-		amazonS3.setRegion(regiao);
-		return amazonS3;
+	S3Client s3Client() {
+		String accessKey = env.getProperty("AWS_ACCESS_KEY_ID");
+		String secretKey = env.getProperty("AWS_SECRET_ACCESS_KEY");
+
+		var builder = S3Client.builder().region(Region.US_WEST_2);
+
+		if (accessKey != null && secretKey != null) {
+			builder.credentialsProvider(
+					StaticCredentialsProvider.create(AwsBasicCredentials
+							.create(accessKey, secretKey)));
+		} else {
+			builder.credentialsProvider(DefaultCredentialsProvider
+					.builder()
+					.build());		}
+
+		return builder.build();
 	}
-	
 }
