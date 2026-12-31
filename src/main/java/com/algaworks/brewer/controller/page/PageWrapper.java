@@ -2,8 +2,6 @@ package com.algaworks.brewer.controller.page;
 
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Sort.Order;
@@ -19,7 +17,7 @@ public class PageWrapper<T> {
 		String httpUrl = httpServletRequest.getRequestURL().append(
 				httpServletRequest.getQueryString() != null ? "?" + httpServletRequest.getQueryString() : "")
 				.toString().replaceAll("\\+", "%20").replaceAll("excluido", "");
-		this.uriBuilder = UriComponentsBuilder.fromHttpUrl(httpUrl);
+		this.uriBuilder = UriComponentsBuilder.fromUriString(httpUrl);
 	}
 	
 	public List<T> getConteudo() {

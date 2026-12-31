@@ -1,9 +1,5 @@
 package com.algaworks.brewer.controller;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.validation.Valid;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -29,32 +25,38 @@ import com.algaworks.brewer.service.StatusUsuario;
 import com.algaworks.brewer.service.exception.EmailUsuarioJaCadastradoException;
 import com.algaworks.brewer.service.exception.SenhaObrigatoriaUsuarioException;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+
 @Controller
 @RequestMapping("/usuarios")
 public class UsuariosController {
-	
-	@Autowired
-	private CadastroUsuarioService cadastroUsuarioService;
 
-	@Autowired
-	private Grupos grupos;
-	
-	@Autowired
-	private Usuarios usuarios;
-	
+	private final CadastroUsuarioService cadastroUsuarioService;
+
+	private final Grupos grupos;
+
+	private final Usuarios usuarios;
+
+	UsuariosController(CadastroUsuarioService cadastroUsuarioService, Grupos grupos, Usuarios usuarios) {
+		this.cadastroUsuarioService = cadastroUsuarioService;
+		this.grupos = grupos;
+		this.usuarios = usuarios;
+	}
+
 	@RequestMapping("/novo")
 	public ModelAndView novo(Usuario usuario) {
 		ModelAndView mv = new ModelAndView("usuario/CadastroUsuario");
 		mv.addObject("grupos", grupos.findAll());
 		return mv;
 	}
-	
-	@PostMapping({ "/novo", "{\\+d}" })
+
+	@PostMapping({ "/novo", "{\\d+}" })
 	public ModelAndView salvar(@Valid Usuario usuario, BindingResult result, RedirectAttributes attributes) {
 		if (result.hasErrors()) {
 			return novo(usuario);
 		}
-		
+
 		try {
 			cadastroUsuarioService.salvar(usuario);
 		} catch (EmailUsuarioJaCadastradoException e) {
@@ -64,29 +66,29 @@ public class UsuariosController {
 			result.rejectValue("senha", e.getMessage(), e.getMessage());
 			return novo(usuario);
 		}
-		
+
 		attributes.addFlashAttribute("mensagem", "Usuário salvo com sucesso");
 		return new ModelAndView("redirect:/usuarios/novo");
 	}
-	
+
 	@GetMapping
-	public ModelAndView pesquisar(UsuarioFilter usuarioFilter
-			, @PageableDefault(size = 3) Pageable pageable, HttpServletRequest httpServletRequest) {
+	public ModelAndView pesquisar(UsuarioFilter usuarioFilter,
+			@PageableDefault(size = 3) Pageable pageable, HttpServletRequest httpServletRequest) {
 		ModelAndView mv = new ModelAndView("usuario/PesquisaUsuarios");
 		mv.addObject("grupos", grupos.findAll());
-		
-		PageWrapper<Usuario> paginaWrapper = new PageWrapper<>(usuarios.filtrar(usuarioFilter, pageable)
-				, httpServletRequest);
+
+		PageWrapper<Usuario> paginaWrapper = new PageWrapper<>(usuarios.filtrar(usuarioFilter, pageable),
+				httpServletRequest);
 		mv.addObject("pagina", paginaWrapper);
 		return mv;
 	}
-	
+
 	@PutMapping("/status")
 	@ResponseStatus(HttpStatus.OK)
 	public void atualizarStatus(@RequestParam("codigos[]") Long[] codigos, @RequestParam("status") StatusUsuario statusUsuario) {
 		cadastroUsuarioService.alterarStatus(codigos, statusUsuario);
 	}
-	
+
 	@GetMapping("/{codigo}")
 	public ModelAndView editar(@PathVariable Long codigo) {
 		Usuario usuario = usuarios.buscarComGrupos(codigo);
@@ -94,5 +96,5 @@ public class UsuariosController {
 		mv.addObject(usuario);
 		return mv;
 	}
-	
+
 }

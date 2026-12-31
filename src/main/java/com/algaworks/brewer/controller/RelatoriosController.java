@@ -1,7 +1,6 @@
 package com.algaworks.brewer.controller;
 
-import org.apache.http.HttpHeaders;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -14,37 +13,28 @@ import com.algaworks.brewer.dto.PeriodoRelatorio;
 import com.algaworks.brewer.service.RelatorioService;
 
 @Controller
-@RequestMapping("/relatorios")
+@RequestMapping("/relatorios/vendasEmitidas")
 public class RelatoriosController {
-	
-	@Autowired
-	private RelatorioService relatorioService;
-	
-	@GetMapping("/vendasEmitidas")
+
+	private final RelatorioService relatorioService;
+
+	RelatoriosController(RelatorioService relatorioService) {
+		this.relatorioService = relatorioService;
+	}
+
+	@GetMapping
 	public ModelAndView relatorioVendasEmitidas() {
 		ModelAndView mv = new ModelAndView("relatorio/RelatorioVendasEmitidas");
 		mv.addObject(new PeriodoRelatorio());
 		return mv;
 	}
-	
-	@PostMapping("/vendasEmitidas")
+
+	@PostMapping
 	public ResponseEntity<byte[]> gerarRelatorioVendasEmitidas(PeriodoRelatorio periodoRelatorio) throws Exception {
-		byte[] relatorio = relatorioService.gerarRelatorioVendasEmitidas(periodoRelatorio); 
-		
+		byte[] relatorio = relatorioService.gerarRelatorioVendasEmitidas(periodoRelatorio);
+
 		return ResponseEntity.ok()
 				.header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PDF_VALUE)
 				.body(relatorio);
 	}
 }
-
-
-
-
-
-
-
-
-
-
-
-

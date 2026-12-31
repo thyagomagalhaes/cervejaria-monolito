@@ -2,10 +2,6 @@ package com.algaworks.brewer.controller;
 
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.validation.Valid;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
@@ -16,8 +12,8 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -33,20 +29,26 @@ import com.algaworks.brewer.repository.filter.CervejaFilter;
 import com.algaworks.brewer.service.CadastroCervejaService;
 import com.algaworks.brewer.service.exception.ImpossivelExcluirEntidadeException;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+
 @Controller
 @RequestMapping("/cervejas")
 public class CervejasController {
-	
-	@Autowired
-	private Estilos estilos;
-	
-	@Autowired
-	private CadastroCervejaService cadastroCervejaService;
-	
-	@Autowired
-	private Cervejas cervejas;
 
-	@RequestMapping("/nova")
+	private final Estilos estilos;
+
+	private final CadastroCervejaService cadastroCervejaService;
+
+	private final Cervejas cervejas;
+
+	CervejasController(Estilos estilos, CadastroCervejaService cadastroCervejaService, Cervejas cervejas) {
+		this.estilos = estilos;
+		this.cadastroCervejaService = cadastroCervejaService;
+		this.cervejas = cervejas;
+	}
+
+	@PostMapping("/nova")
 	public ModelAndView nova(Cerveja cerveja) {
 		ModelAndView mv = new ModelAndView("cerveja/CadastroCerveja");
 		mv.addObject("sabores", Sabor.values());
@@ -54,37 +56,37 @@ public class CervejasController {
 		mv.addObject("origens", Origem.values());
 		return mv;
 	}
-	
-	@RequestMapping(value = { "/nova", "{\\d+}" }, method = RequestMethod.POST)
+
+	@PostMapping({ "/nova", "{\\d+}" })
 	public ModelAndView salvar(@Valid Cerveja cerveja, BindingResult result, Model model, RedirectAttributes attributes) {
 		if (result.hasErrors()) {
 			return nova(cerveja);
 		}
-		
+
 		cadastroCervejaService.salvar(cerveja);
 		attributes.addFlashAttribute("mensagem", "Cerveja salva com sucesso!");
 		return new ModelAndView("redirect:/cervejas/nova");
 	}
-	
+
 	@GetMapping
-	public ModelAndView pesquisar(CervejaFilter cervejaFilter, BindingResult result
-			, @PageableDefault(size = 2) Pageable pageable, HttpServletRequest httpServletRequest) {
+	public ModelAndView pesquisar(CervejaFilter cervejaFilter, BindingResult result,
+			@PageableDefault(size = 2) Pageable pageable, HttpServletRequest httpServletRequest) {
 		ModelAndView mv = new ModelAndView("cerveja/PesquisaCervejas");
 		mv.addObject("estilos", estilos.findAll());
 		mv.addObject("sabores", Sabor.values());
 		mv.addObject("origens", Origem.values());
-		
-		PageWrapper<Cerveja> paginaWrapper = new PageWrapper<>(cervejas.filtrar(cervejaFilter, pageable)
-				, httpServletRequest);
+
+		PageWrapper<Cerveja> paginaWrapper = new PageWrapper<>(cervejas.filtrar(cervejaFilter, pageable),
+				httpServletRequest);
 		mv.addObject("pagina", paginaWrapper);
 		return mv;
 	}
-	
-	@RequestMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+
+	@GetMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
 	public @ResponseBody List<CervejaDTO> pesquisar(String skuOuNome) {
 		return cervejas.porSkuOuNome(skuOuNome);
 	}
-	
+
 	@DeleteMapping("/{codigo}")
 	public @ResponseBody ResponseEntity<?> excluir(@PathVariable("codigo") Cerveja cerveja) {
 		try {
@@ -94,12 +96,12 @@ public class CervejasController {
 		}
 		return ResponseEntity.ok().build();
 	}
-	
+
 	@GetMapping("/{codigo}")
 	public ModelAndView editar(@PathVariable("codigo") Cerveja cerveja) {
 		ModelAndView mv = nova(cerveja);
 		mv.addObject(cerveja);
 		return mv;
 	}
-	
+
 }
