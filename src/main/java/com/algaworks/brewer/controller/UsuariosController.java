@@ -44,7 +44,7 @@ public class UsuariosController {
 		this.usuarios = usuarios;
 	}
 
-	@RequestMapping("/novo")
+	@PostMapping("/novo")
 	public ModelAndView novo(Usuario usuario) {
 		ModelAndView mv = new ModelAndView("usuario/CadastroUsuario");
 		mv.addObject("grupos", grupos.findAll());
