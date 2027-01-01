@@ -44,7 +44,7 @@ public class CidadesController {
 		this.cadastroCidadeService = cadastroCidadeService;
 	}
 
-	@PostMapping("/nova")
+	@GetMapping("/nova")	
 	public ModelAndView nova(Cidade cidade) {
 		ModelAndView mv = new ModelAndView("cidade/CadastroCidade");
 		mv.addObject("estados", estados.findAll());

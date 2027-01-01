@@ -37,7 +37,7 @@ public class EstilosController {
 		this.estilos = estilos;
 	}
 
-	@PostMapping("/novo")
+	@GetMapping("/novo")
 	public ModelAndView novo(Estilo estilo) {
 		return new ModelAndView("estilo/CadastroEstilo");
 	}

@@ -45,7 +45,7 @@ public class ClientesController {
 		this.clientes = clientes;
 	}
 
-	@PostMapping("/novo")
+	@GetMapping("/novo")
 	public ModelAndView novo(Cliente cliente) {
 		ModelAndView mv = new ModelAndView("cliente/CadastroCliente");
 		mv.addObject("tiposPessoa", TipoPessoa.values());
