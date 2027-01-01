@@ -51,8 +51,12 @@ public class UsuariosController {
 		return mv;
 	}
 
-	@PostMapping({ "/novo", "{\\d+}" })
-	public ModelAndView salvar(@Valid Usuario usuario, BindingResult result, RedirectAttributes attributes) {
+	@PostMapping({ "/novo", "/{codigo}" })
+	public ModelAndView salvar(@PathVariable(required = false) Long codigo,
+			@Valid Usuario usuario, BindingResult result, RedirectAttributes attributes) {
+		if (codigo != null && usuario.getCodigo() == null) {
+			usuario.setCodigo(codigo);
+		}
 		if (result.hasErrors()) {
 			return novo(usuario);
 		}
@@ -70,7 +74,7 @@ public class UsuariosController {
 		attributes.addFlashAttribute("mensagem", "Usuário salvo com sucesso");
 		return new ModelAndView("redirect:/usuarios/novo");
 	}
-
+	
 	@GetMapping
 	public ModelAndView pesquisar(UsuarioFilter usuarioFilter,
 			@PageableDefault(size = 3) Pageable pageable, HttpServletRequest httpServletRequest) {

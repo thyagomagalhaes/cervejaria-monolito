@@ -57,8 +57,12 @@ public class CervejasController {
 		return mv;
 	}
 
-	@PostMapping({ "/nova", "{\\d+}" })
-	public ModelAndView salvar(@Valid Cerveja cerveja, BindingResult result, Model model, RedirectAttributes attributes) {
+	@PostMapping({ "/nova", "/{codigo}" })
+	public ModelAndView salvar(@PathVariable(required = false) Long codigo,
+			@Valid Cerveja cerveja, BindingResult result, Model model, RedirectAttributes attributes) {
+		if (codigo != null && cerveja.getCodigo() == null) {
+			cerveja.setCodigo(codigo);
+		}
 		if (result.hasErrors()) {
 			return nova(cerveja);
 		}
@@ -67,7 +71,7 @@ public class CervejasController {
 		attributes.addFlashAttribute("mensagem", "Cerveja salva com sucesso!");
 		return new ModelAndView("redirect:/cervejas/nova");
 	}
-
+	
 	@GetMapping
 	public ModelAndView pesquisar(CervejaFilter cervejaFilter, BindingResult result,
 			@PageableDefault(size = 2) Pageable pageable, HttpServletRequest httpServletRequest) {
