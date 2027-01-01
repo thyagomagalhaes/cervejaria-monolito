@@ -1,0 +1,26 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: brewer-mysql-dev
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: brewer
+      MYSQL_ROOT_PASSWORD: "123"
+      TZ: America/Recife
+    ports:
+      - "3316:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=-03:00
+    volumes:
+      - brewer_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  brewer_mysql_data:
